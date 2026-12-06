@@ -87,8 +87,8 @@ class BaseModuleService:
         entry["status"] = target
         entry["pending"] = target not in ("已确认", self.STATUS_ORDER[-1])
         entry["abnormal"] = action in self.NEGATIVE_ACTIONS
-        self.after_action(entry, action)
-        return entry, f"{self.ENTITY}已{action}"
+        notice = self.after_action(entry, action)
+        return entry, notice or f"{self.ENTITY}已{action}"
 
     def domain_snapshot(self) -> dict[str, Any]:
         """返回本模块的状态统计与业务对象，供其他模块读取。"""
@@ -110,5 +110,6 @@ class BaseModuleService:
     def after_create(self, entry):
         pass
 
-    def after_action(self, entry, action):
-        pass
+    def after_action(self, entry, action) -> str | None:
+        """动作落库后的领域联动；可返回自定义回执文案，返回 None 用默认文案。"""
+        return None

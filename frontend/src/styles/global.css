@@ -25,6 +25,15 @@ body { margin: 0; background: #f6f8fb; color: #1f2937; }
 .filter-item span { display: block; font-size: 12px; color: var(--muted); }
 .data-table { width: 100%; border-collapse: collapse; background: #fff; }
 .data-table th, .data-table td { border: 1px solid var(--border); padding: 8px 10px; font-size: 13px; text-align: left; }
+.data-table tr.row-invalid { background: #fef3f2; }
+.data-table tr.row-invalid td { border-color: #f3c2bd; }
+.verify-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; }
+.verify-tag.invalid { background: #fee4e2; color: #b42318; border: 1px solid #f3a8a1; font-weight: 600; }
+.review-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; line-height: 18px; background: #fffaeb; color: #b54708; border: 1px solid #f5d388; }
+.review-banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; padding: 10px 12px; background: #fff7ed; border: 1px solid #f0c98f; border-left: 4px solid #d97706; border-radius: 8px; font-size: 13px; color: #7c2d12; }
+.review-banner .review-title { color: #9a3412; }
+.review-banner .review-item { background: #fff; border: 1px solid #f3d9b1; border-radius: 6px; padding: 3px 8px; }
+.notice-text { color: #175849; font-weight: 600; max-width: 70%; text-align: right; }
 .empty-state { text-align: center; color: var(--muted); }
 .row-actions { display: flex; gap: 6px; }
 .btn { border: 1px solid var(--border); background: #fff; border-radius: 6px; padding: 6px 12px; cursor: pointer; }

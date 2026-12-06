@@ -45,6 +45,29 @@ class Store:
             finally:
                 self.active.reset(token)
 
+    @contextmanager
+    def edit_many(self, modules):
+        """单个写事务同时持有多个模块的记录快照，用于跨模块联动（如吊销→结果核对）。
+
+        yield 一个 ``{module: records}`` 快照字典；退出时把所有模块一次性落库，
+        任一步骤异常则整体回滚。活动上下文的 current 为 None，``rows()`` 据此
+        直接返回对应快照，避免在同一事务里再开连接造成写锁自争用。
+        """
+        names = list(dict.fromkeys(modules))
+        with closing(self.connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            snapshots = {name: self.read(db, name) for name in names}
+            token = self.active.set((db, None, snapshots))
+            try:
+                yield snapshots
+                for name, records in snapshots.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(records, ensure_ascii=False), name),
+                    )
+            finally:
+                self.active.reset(token)
+
     @staticmethod
     def read(db, module):
         row = db.execute(
@@ -58,8 +81,11 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, current, payload = active
+            if current is None:
+                # edit_many 跨模块事务：payload 是 {module: records} 快照字典。
+                return payload[module]
+            return payload if module == current else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 

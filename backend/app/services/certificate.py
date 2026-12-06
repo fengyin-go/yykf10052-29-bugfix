@@ -1,17 +1,15 @@
-"""证书管理领域服务：字段、状态和动作来自业务配置，数据处理骨架由基类复用。"""
+"""证书管理领域服务：字段、状态和动作来自业务配置，数据处理骨架由基类复用。
+
+证书停用事实由「证书吊销」模块的确认动作维护，并通过
+``app.services.cert_link`` 按精确证书编号核对签名结果；
+本模块只负责证书台账自身的状态流转，不按签名值文本做跨模块判定。
+"""
 from __future__ import annotations
 
 from app.services.base import BaseModuleService
 
 
 class CertificateService(BaseModuleService):
-    def after_action(self, entry, action):
-        if action == "吊销确认":
-            from app.store import store
-            cid = entry.get("证书编号", "")
-            for row in store.rows("result"):
-                if cid in row.get("签名值", ""):
-                    row["验签状态"] = "已失效"; row["abnormal"] = True
     MODULE = "certificate"
     ENTITY = "证书"
     OPERATION_TERM = "证书确认"

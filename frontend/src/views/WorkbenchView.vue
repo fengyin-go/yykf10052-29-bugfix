@@ -28,6 +28,16 @@
       </span>
     </p>
 
+    <div v-if="reviewRows.length" class="review-banner" data-testid="review-banner">
+      <strong class="review-title">待复核清单（{{ reviewRows.length }}）</strong>
+      <span v-for="row in reviewRows" :key="`review-${String(row.id)}`" class="review-item" data-testid="review-item">
+        {{ row['结果编号'] ?? row.id }}｜证书 {{ row['证书编号'] ?? '—' }}｜验签结论 {{ row['验签状态'] }}
+        <template v-if="row['吊销编号'] || row['吊销原因']">
+          ｜停用依据 {{ row['吊销编号'] ?? '' }} {{ row['吊销原因'] ?? '' }}
+        </template>
+      </span>
+    </div>
+
     <form class="filter-bar" @submit.prevent="reload">
       <label v-for="field in filterFields" :key="field" class="filter-item">
         <span>{{ field }}</span>
@@ -46,8 +56,22 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="row in rows" :key="String(row.id)" :data-testid="`row-${row.id}`" :data-status="String(row.status)">
-          <td v-for="column in meta.fields" :key="column">{{ row[column] ?? '—' }}</td>
+        <tr
+          v-for="row in rows"
+          :key="String(row.id)"
+          :data-testid="`row-${row.id}`"
+          :data-status="String(row.status)"
+          :class="{ 'row-invalid': row['验签状态'] === '已失效' }"
+        >
+          <td v-for="column in meta.fields" :key="column">
+            <span v-if="column === '验签状态' && row[column] === '已失效'" class="verify-tag invalid" data-testid="verify-invalid">
+              {{ row[column] }}
+            </span>
+            <span v-else-if="column === '复核状态' && row[column] === '待复核'" class="review-tag" data-testid="review-pending">
+              {{ row[column] }}
+            </span>
+            <template v-else>{{ row[column] ?? '—' }}</template>
+          </td>
           <td>{{ row.status }}</td>
           <td class="row-actions">
             <button
@@ -88,6 +112,7 @@
 
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
+      <span v-if="noticeMessage" class="notice-text" data-testid="action-notice">{{ noticeMessage }}</span>
       <span v-if="errorMessage" class="error-text">{{ errorMessage }}</span>
     </footer>
   </section>
@@ -110,6 +135,7 @@ const meta = moduleMeta(props.moduleKey)
 const rows = ref<EntryRow[]>([])
 const total = ref(0)
 const errorMessage = ref('')
+const noticeMessage = ref('')
 const filters = ref<Record<string, string>>({})
 const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
@@ -128,6 +154,12 @@ const statusSummary = computed(() =>
     status,
     count: rows.value.filter((row) => String(row.status) === status).length,
   })),
+)
+// 命中已确认吊销的签名结果：验签结论已失效、状态落入待复核清单。
+const reviewRows = computed(() =>
+  rows.value.filter(
+    (row) => row['复核状态'] === '待复核' || row['验签状态'] === '已失效',
+  ),
 )
 
 function resetFilters() {
@@ -167,9 +199,11 @@ async function submitCreate() {
 
 async function runAction(action: string, row: EntryRow) {
   errorMessage.value = ''
+  noticeMessage.value = ''
   try {
     const result = await applyAction(meta.key, Number(row.id), action)
     if (!result.ok) throw new Error(result.message)
+    noticeMessage.value = result.message || `${action}已完成`
     await reload()
   } catch (error) {
     errorMessage.value = error instanceof Error ? error.message : '操作失败'
